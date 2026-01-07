@@ -1,0 +1,73 @@
+import { useState, useEffect } from 'react';
+import { Onboarding } from '@/components/Onboarding';
+import { ChatView } from '@/components/ChatView';
+import { Transaction } from '@/types/finance';
+
+const STORAGE_KEY = 'meubolso_transactions';
+const ONBOARDING_KEY = 'meubolso_onboarded';
+
+const Index = () => {
+  const [showOnboarding, setShowOnboarding] = useState(true);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    // Load data from localStorage
+    const onboarded = localStorage.getItem(ONBOARDING_KEY);
+    const savedTransactions = localStorage.getItem(STORAGE_KEY);
+    
+    if (onboarded === 'true') {
+      setShowOnboarding(false);
+    }
+    
+    if (savedTransactions) {
+      try {
+        const parsed = JSON.parse(savedTransactions);
+        setTransactions(parsed.map((t: any) => ({
+          ...t,
+          date: new Date(t.date),
+        })));
+      } catch (e) {
+        console.error('Failed to parse transactions:', e);
+      }
+    }
+    
+    setIsLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (isLoaded) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+    }
+  }, [transactions, isLoaded]);
+
+  const handleOnboardingComplete = () => {
+    localStorage.setItem(ONBOARDING_KEY, 'true');
+    setShowOnboarding(false);
+  };
+
+  const handleAddTransaction = (transaction: Transaction) => {
+    setTransactions(prev => [...prev, transaction]);
+  };
+
+  if (!isLoaded) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (showOnboarding) {
+    return <Onboarding onComplete={handleOnboardingComplete} />;
+  }
+
+  return (
+    <ChatView 
+      transactions={transactions} 
+      onAddTransaction={handleAddTransaction} 
+    />
+  );
+};
+
+export default Index;
